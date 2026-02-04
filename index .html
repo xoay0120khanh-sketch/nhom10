@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CRUD Sinh viên (Mock API)</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        background: #f7f7fb;
+      }
+      .card {
+        border: 0;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      }
+      .mono {
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+      .avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+      }
+      .truncate {
+        max-width: 320px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    </style>
+  </head>
+
+  <body class="py-4">
+    <div class="container">
+      <div
+        class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3"
+      >
+        <div>
+          <h3 class="mb-0">CRUD Sinh viên (Mock API)</h3>
+          <h2>Nhóm 10 - Thứ 4 Ca 1</h2>
+
+          <table>
+            <tr>
+              <th>MSSV</th>
+              <th>Họ và tên</th>
+              <th>Lớp</th>
+            </tr>
+            <tr>
+              <td>DH52200548</td>
+              <td>Nguyễn Hoàng Dương</td>
+              <td>D22_TH13</td>
+            </tr>
+            <tr>
+              <td>DH52200813</td>
+              <td>Võ Thanh Huy</td>
+              <td>D22_TH13</td>
+            </tr>
+            <tr>
+              <td>DH52200842</td>
+              <td>Nguyễn Hữu Khang</td>
+              <td>D22_TH13</td>
+            </tr>
+            <tr>
+              <td>DH52200867</td>
+              <td>Đậu Quốc Khánh</td>
+              <td>D22_TH13</td>
+            </tr>
+            <tr>
+              <td>DH52200870</td>
+              <td>Lê Minh Khánh</td>
+              <td>D22_TH13</td>
+            </tr>
+            <tr>
+              <td>DH52201216</td>
+              <td>Trần Tuấn Phong</td>
+              <td>D22_TH13</td>
+            </tr>
+          </table>
+          <div class="text-muted small">
+            Schema: <span class="mono">{ id, Name, Avatar, Phone }</span>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <input
+            id="searchInput"
+            class="form-control"
+            style="min-width: 260px"
+            placeholder="Tìm theo Name / Phone / id..."
+          />
+          <button id="btnReload" class="btn btn-outline-secondary">
+            Tải lại
+          </button>
+          <button id="btnOpenCreate" class="btn btn-primary">+ Thêm</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="text-muted small">Tổng: <b id="countLabel">0</b></div>
+            <div id="statusBadge" class="badge text-bg-secondary">Ready</div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th style="width: 90px">ID</th>
+                  <th style="width: 80px">Avatar</th>
+                  <th>Họ tên</th>
+                  <th style="width: 220px">Số điện thoại</th>
+                  <th style="width: 160px" class="text-end">Hành động</th>
+                </tr>
+              </thead>
+              <tbody id="tbody">
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">
+                    Chưa có dữ liệu
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="small text-muted mt-2">
+            Lưu ý: Nếu mock của bạn dùng <span class="mono">PUT</span> hay
+            <span class="mono">PATCH</span> cho update thì sửa trong hàm
+            <span class="mono">updateItem()</span>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Create/Edit -->
+    <div class="modal fade" id="itemModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalTitle">Thêm sinh viên</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <form id="itemForm" novalidate>
+            <div class="modal-body">
+              <input type="hidden" id="f_id" />
+
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <label class="form-label"
+                    >Name <span class="text-danger">*</span></label
+                  >
+                  <input
+                    id="f_name"
+                    class="form-control"
+                    required
+                    placeholder="VD: Nguyễn Văn A"
+                  />
+                  <div class="invalid-feedback">Vui lòng nhập Name</div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <label class="form-label"
+                    >Phone <span class="text-danger">*</span></label
+                  >
+                  <input
+                    id="f_phone"
+                    class="form-control"
+                    required
+                    placeholder="VD: 09xx... hoặc format mock"
+                  />
+                  <div class="invalid-feedback">Vui lòng nhập Phone</div>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label">Avatar (URL)</label>
+                  <input
+                    id="f_avatar"
+                    class="form-control"
+                    placeholder="https://...jpg/png"
+                  />
+                  <div class="form-text">
+                    Nếu để trống, hệ thống sẽ dùng avatar mặc định.
+                  </div>
+                </div>
+
+                <div class="col-12 d-flex align-items-center gap-3">
+                  <img id="avatarPreview" class="avatar" alt="preview" />
+                  <div
+                    class="text-muted small truncate"
+                    id="avatarUrlPreview"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                data-bs-dismiss="modal"
+              >
+                Huỷ
+              </button>
+              <button id="btnSubmit" type="submit" class="btn btn-primary">
+                Lưu
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      /***********************
+       * CONFIG
+       ***********************/
+      // ✅ Sửa cho đúng endpoint mock của bạn
+      // Ví dụ: https://xxxxx.mockapi.io/students
+      const BASE_URL =
+        "https://69829b249c3efeb892a2bfb9.mockapi.io/api/sinhvien/sinhvien";
+
+      const DEFAULT_AVATAR =
+        "https://cdn.jsdelivr.net/gh/faker-js/assets-person-portrait/male/512/11.jpg";
+
+      /***********************
+       * STATE + ELEMENTS
+       ***********************/
+      let items = [];
+      let isEditing = false;
+
+      const tbody = document.getElementById("tbody");
+      const countLabel = document.getElementById("countLabel");
+      const statusBadge = document.getElementById("statusBadge");
+      const searchInput = document.getElementById("searchInput");
+
+      const modalEl = document.getElementById("itemModal");
+      const modal = new bootstrap.Modal(modalEl);
+      const modalTitle = document.getElementById("modalTitle");
+      const btnSubmit = document.getElementById("btnSubmit");
+
+      const form = document.getElementById("itemForm");
+      const f_id = document.getElementById("f_id");
+      const f_name = document.getElementById("f_name");
+      const f_phone = document.getElementById("f_phone");
+      const f_avatar = document.getElementById("f_avatar");
+      const avatarPreview = document.getElementById("avatarPreview");
+      const avatarUrlPreview = document.getElementById("avatarUrlPreview");
+
+      function setStatus(text, type = "secondary") {
+        statusBadge.className = `badge text-bg-${type}`;
+        statusBadge.textContent = text;
+      }
+
+      function escapeHtml(str) {
+        if (str == null) return "";
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function normalize(s) {
+        return (s ?? "").toString().toLowerCase().trim();
+      }
+
+      /***********************
+       * API helper
+       ***********************/
+      async function apiFetch(url, options = {}) {
+        const res = await fetch(url, {
+          headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {}),
+          },
+          ...options,
+        });
+
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(`HTTP ${res.status}: ${txt || res.statusText}`);
+        }
+
+        const ct = res.headers.get("content-type") || "";
+        if (ct.includes("application/json")) return res.json();
+        return null;
+      }
+
+      /***********************
+       * CRUD
+       ***********************/
+      async function loadItems() {
+        try {
+          setStatus("Loading...", "warning");
+          const data = await apiFetch(BASE_URL, { method: "GET" });
+          items = Array.isArray(data) ? data : [];
+          setStatus("Loaded", "success");
+          applySearch();
+        } catch (e) {
+          console.error(e);
+          setStatus("Error", "danger");
+          alert("Không tải được dữ liệu. Kiểm tra BASE_URL.\n\n" + e.message);
+        }
+      }
+
+      async function createItem(payload) {
+        try {
+          setStatus("Creating...", "warning");
+          await apiFetch(BASE_URL, {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          setStatus("Created", "success");
+          await loadItems();
+        } catch (e) {
+          console.error(e);
+          setStatus("Error", "danger");
+          alert("Không thêm được.\n\n" + e.message);
+        }
+      }
+
+      async function updateItem(id, payload) {
+        try {
+          setStatus("Updating...", "warning");
+          // đổi PUT -> PATCH nếu API yêu cầu
+          await apiFetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          setStatus("Updated", "success");
+          await loadItems();
+        } catch (e) {
+          console.error(e);
+          setStatus("Error", "danger");
+          alert("Không cập nhật được.\n\n" + e.message);
+        }
+      }
+
+      window.removeItem = async function (id) {
+        const ok = confirm("Bạn chắc chắn muốn xoá?");
+        if (!ok) return;
+
+        try {
+          setStatus("Deleting...", "warning");
+          await apiFetch(`${BASE_URL}/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+          });
+          setStatus("Deleted", "success");
+          await loadItems();
+        } catch (e) {
+          console.error(e);
+          setStatus("Error", "danger");
+          alert("Không xoá được.\n\n" + e.message);
+        }
+      };
+
+      /***********************
+       * Render
+       ***********************/
+      function render(list) {
+        countLabel.textContent = list.length;
+
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Không có dữ liệu</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list
+          .map((x) => {
+            const id = escapeHtml(x.id ?? "");
+            const name = escapeHtml(x.Name ?? "");
+            const phone = escapeHtml(x.Phone ?? "");
+            const avatar = escapeHtml(x.Avatar ?? DEFAULT_AVATAR);
+
+            return `
+          <tr>
+            <td class="mono">${id}</td>
+            <td><img class="avatar" src="${avatar}" alt="avatar" onerror="this.src='${DEFAULT_AVATAR}'"/></td>
+            <td>${name}</td>
+            <td class="mono">${phone}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-primary me-1" onclick="openEdit('${id}')">Sửa</button>
+              <button class="btn btn-sm btn-outline-danger" onclick="removeItem('${id}')">Xoá</button>
+            </td>
+          </tr>
+        `;
+          })
+          .join("");
+      }
+
+      function applySearch() {
+        const q = normalize(searchInput.value);
+        if (!q) return render(items);
+
+        const filtered = items.filter((x) => {
+          const hay = [x.id, x.Name, x.Phone, x.Avatar]
+            .map(normalize)
+            .join(" | ");
+          return hay.includes(q);
+        });
+
+        render(filtered);
+      }
+
+      /***********************
+       * Modal: Create/Edit
+       ***********************/
+      function setAvatarPreview(url) {
+        const u = (url || "").trim();
+        avatarPreview.src = u || DEFAULT_AVATAR;
+        avatarUrlPreview.textContent = u || DEFAULT_AVATAR;
+      }
+
+      function clearForm() {
+        f_id.value = "";
+        f_name.value = "";
+        f_phone.value = "";
+        f_avatar.value = "";
+        form.classList.remove("was-validated");
+        setAvatarPreview("");
+      }
+
+      function toPayload() {
+        // ✅ đúng key theo mock bạn gửi: Name/Avatar/Phone
+        return {
+          Name: f_name.value.trim(),
+          Phone: f_phone.value.trim(),
+          Avatar: f_avatar.value.trim() || DEFAULT_AVATAR,
+        };
+      }
+
+      window.openEdit = function (id) {
+        const item = items.find((x) => String(x.id) === String(id));
+        if (!item) return;
+
+        isEditing = true;
+        modalTitle.textContent = "Sửa sinh viên";
+        btnSubmit.textContent = "Cập nhật";
+
+        clearForm();
+        f_id.value = item.id ?? "";
+        f_name.value = item.Name ?? "";
+        f_phone.value = item.Phone ?? "";
+        f_avatar.value = item.Avatar ?? "";
+        setAvatarPreview(f_avatar.value);
+
+        modal.show();
+      };
+
+      function openCreate() {
+        isEditing = false;
+        modalTitle.textContent = "Thêm sinh viên";
+        btnSubmit.textContent = "Lưu";
+
+        clearForm();
+        modal.show();
+      }
+
+      /***********************
+       * Events
+       ***********************/
+      document
+        .getElementById("btnOpenCreate")
+        .addEventListener("click", openCreate);
+      document.getElementById("btnReload").addEventListener("click", loadItems);
+      searchInput.addEventListener("input", applySearch);
+
+      f_avatar.addEventListener("input", (e) =>
+        setAvatarPreview(e.target.value),
+      );
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        if (!form.checkValidity()) {
+          form.classList.add("was-validated");
+          return;
+        }
+
+        const payload = toPayload();
+
+        if (isEditing) {
+          const id = f_id.value.trim();
+          if (!id) return alert("Thiếu id để cập nhật!");
+          await updateItem(id, payload);
+        } else {
+          await createItem(payload);
+        }
+
+        modal.hide();
+      });
+
+      // Init
+      loadItems();
+    </script>
+  </body>
+</html>
